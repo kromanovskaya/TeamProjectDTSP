@@ -39,4 +39,13 @@ void swapMutation(Individual& ind, double pm, mt19937& gen);
 vector<double> runGA(const TSP& tsp, int popSize, int k, double p, double pm,
                      int totalGens, int Gd, int gaSeed, int dtspSeed);
 
+// GA with elitism
+vector<double> runGAElitism(const TSP& tsp, int popSize, int k, double p, double pm,
+                     int totalGens, int Gd, int gaSeed, int dtspSeed, int E);
+
+// GA with elitism and adaptive mutation
+vector<double> runGAAdaptive(const TSP& tsp, int popSize, int k, double p,
+                        double plow, double phigh, int Gs, int totalGens, int Gd, int gaSeed, int dtspSeed, int E);
+
+
 #endif

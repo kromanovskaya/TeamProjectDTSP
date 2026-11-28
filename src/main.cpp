@@ -122,25 +122,53 @@ int main() {
         // cout << "Valid after mutation: " << validCount << " out of 1000" << endl;
         // cout << "Mutated: " << changedCount << " out of 1000 (expect about 200)" << endl;
 
-        // Run the GA
+        // Run the GA and the GA with Elitism
         int popSize = 100;
         int k = 3;
         double p = 0.9;
         double pm = 0.1;
         int totalGens = 1000;
+        int E = 2; 
         int Gd = 100;
+        int numRuns = 10; // number of runs for each algorithm
+        int numEnv = totalGens / Gd; // number of environments
         int gaSeed = 1;
         int dtspSeed = 42;
 
-        vector<double> bestHistory = runGA(tsp, popSize, k, p, pm, totalGens, Gd, gaSeed, dtspSeed);
+        // Vectors to store the sum of best tour lengths for each environment across multiple runs
+        vector<double> sumBestHistoryGA(numEnv, 0.0);
+        vector<double> sumBestHistoryElitism(numEnv, 0.0);
 
-        // Print the first and last generation of every 100 generations
-        for (int t = 0; t < totalGens / Gd; t++) {
-            int first = t * Gd;
-            int last = t * Gd + Gd - 1;
-            cout << "Environment " << t
-                << ": best at start = " << bestHistory[first]
-                << ", best at end = " << bestHistory[last] << endl;
+
+        for (int seed = 1; seed <= numRuns; seed++) {
+            vector<double> bestHistoryGA = runGA(tsp, popSize, k, p, pm, totalGens, Gd, seed, dtspSeed);
+            vector<double> bestHistoryElitism = runGAElitism(tsp, popSize, k, p, pm, totalGens, Gd, seed, dtspSeed, E);
+
+            // Accumulate the best tour lengths for each environment
+            for (int t = 0; t < numEnv; t++) {
+                int last = t * Gd + Gd - 1; // index of the last generation in the current environment
+                sumBestHistoryGA[t] += bestHistoryGA[last]; // best at the end of each environment
+                sumBestHistoryElitism[t] += bestHistoryElitism[last]; // best at the end of each environment
+            }
+        }
+        // vector<double> bestHistoryGA = runGA(tsp, popSize, k, p, pm, totalGens, Gd, gaSeed, dtspSeed);
+        // vector<double> bestHistoryElitism = runGAElitism(tsp, popSize, k, p, pm, totalGens, Gd, gaSeed, dtspSeed, E);
+
+        // // Print the first and last generation of every 100 generations
+        // for (int t = 0; t < totalGens / Gd; t++) {
+        //     int first = t * Gd;
+        //     int last = t * Gd + Gd - 1;
+        //     cout << "Environment " << t << ":" << endl
+        //             << " GA" << ": best at start = " << bestHistoryGA[first] << ", best at end = " << bestHistoryGA[last] << endl 
+        //             << " GA with Elitism" << ": best at start = " << bestHistoryElitism[first] << ", best at end = " << bestHistoryElitism[last] << endl;
+        // }
+
+
+        // Print the average best tour lengths for each environment across multiple runs
+        for (int t = 0; t < numEnv; t++) {
+            cout << "Environment " << t << endl
+                    << " GA: average best at end = " << sumBestHistoryGA[t] / numRuns << endl 
+                    << " GA with Elitism: average best at end = " << sumBestHistoryElitism[t] / numRuns << endl;
         }
     }
     return 0;
