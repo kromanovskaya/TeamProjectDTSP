@@ -21,7 +21,7 @@ struct TSP {
 bool loadTSP(string filename, TSP& tsp);
 
 // Calculates the total tour distance
-double tourLength(vector<int> tour, vector<vector<double>> dist);
+double tourLength(const vector<int>& tour, const vector<vector<double>>& dist);
 
 // Generates multiple environments for the TSP problem
 // vector<vector<vector<double>>> makeEnvironments(TSP tsp, int numEnv, int seed);

@@ -22,7 +22,7 @@ Individual makeRandomIndividual(int n, mt19937& gen) {
 }
 
 // Makes a population of popSize random tours and computes their lengths
-vector<Individual> makePopulation(int popSize, int n, vector<vector<double>> dist, mt19937& gen) {
+vector<Individual> makePopulation(int popSize, int n, const vector<vector<double>>& dist, mt19937& gen) {
     vector<Individual> population;
     for (int i = 0; i < popSize; i++) {
         Individual ind = makeRandomIndividual(n, gen); // create a random individual
@@ -33,14 +33,14 @@ vector<Individual> makePopulation(int popSize, int n, vector<vector<double>> dis
 }
 
 // Calculate length and fitness of one individual for a given distance table
-void calculateFitness(Individual& ind, vector<vector<double>> dist) {
+void calculateFitness(Individual& ind, const vector<vector<double>>& dist) {
     ind.length = tourLength(ind.tour, dist);
     ind.fitness = 1.0 / (1.0 + ind.length);
 }
 
 
 // Tournament selection
-Individual tournamentSelect(vector<Individual> population, int k, double p, mt19937& gen) {
+Individual tournamentSelect(const vector<Individual>& population, int k, double p, mt19937& gen) {
     int popSize = population.size();
 
     // Randomly select k individuals by position in the population
@@ -53,9 +53,9 @@ Individual tournamentSelect(vector<Individual> population, int k, double p, mt19
     for (int i = 0; i < k - 1; i++) {
         for (int j = i + 1; j < k; j++) {
             if (population[tournament[j]].fitness > population[tournament[i]].fitness) {
-                Individual temp = population[tournament[i]];
-                population[tournament[i]] = population[tournament[j]];
-                population[tournament[j]] = temp;
+                int temp = tournament[i];
+                tournament[i] = tournament[j];
+                tournament[j] = temp;
             }
         }
     }
@@ -150,4 +150,104 @@ bool isValidTour(Individual ind, int n) {
         visited[city] = true;
     }
     return true;
+}
+
+
+// Swap mutation
+void swapMutation(Individual& ind, double pm, mt19937& gen) {
+    // Generate a random number between 0 and 1
+    uniform_real_distribution<double> randomNumber(0.0, 1.0);
+
+    if (randomNumber(gen) < pm) {
+        int n = ind.tour.size();
+        int i = gen() % n; // random index from 0 to n-1
+        int j = gen() % n;
+        while (j == i) {
+            j = gen() % n; // ensure j is different from i
+        }
+        if (i > j) { // ensure i < j
+            int temp = i;
+            i = j;
+            j = temp;
+        }
+        // Swap cities at positions i and j
+        int temp = ind.tour[i];
+        ind.tour[i] = ind.tour[j];
+        ind.tour[j] = temp;
+    }
+}
+
+// Standard GA
+// Returns the best tour length of the population after every generation
+// popSize = population size, k = tournament size, p = probability that the best one wins
+// pm = mutation probability, totalGens = total number of generations
+// Gd = number of generations between environment changes, gaSeed = GA random seed
+// dtspSeed = DTSP random seed, used to make new environments
+vector<double> runGA(const TSP& tsp, int popSize, int k, double p, double pm,
+                     int totalGens, int Gd, int gaSeed, int dtspSeed) {
+    mt19937 gaGen(gaSeed); // GA random generator
+    mt19937 dtspGen(dtspSeed); // DTSP generator 42, used to make new environments
+
+    // Initialize the first environment (t = 0)
+    vector<vector<double>> dist = tsp.dist;
+
+    // Initialize population
+    vector<Individual> pop = makePopulation(popSize, tsp.n, dist, gaGen);
+
+    // Best history will store the best tour length after each generation
+    vector<double> bestHistory;
+
+    for (int g = 0; g < totalGens; g++) {
+
+        // Environment change every Gd generations
+        if (g > 0 && g % Gd == 0) {
+            dist = makeNextEnvironment(tsp, dtspGen);
+
+            for (int i = 0; i < popSize; i++) {
+                // Recalculate length and fitness in the new environment
+                calculateFitness(pop[i], dist); 
+            }
+        }
+
+        // Create a new population using tournament selection, crossover, and mutation
+        vector<Individual> newPop;
+        int count = 0; // count of children in the new population
+        while (count < popSize) {
+            // Select two parents using tournament selection
+            Individual parent1 = tournamentSelect(pop, k, p, gaGen);
+            Individual parent2 = tournamentSelect(pop, k, p, gaGen);
+
+            // Create two offspring using PMX crossover
+            Individual child1, child2;
+            pmxCrossover(parent1, parent2, child1, child2, gaGen);
+
+            // Apply swap mutation to the offspring
+            swapMutation(child1, pm, gaGen);
+            swapMutation(child2, pm, gaGen);
+
+            // Calculate length and fitness of the offspring in the current environment
+            calculateFitness(child1, dist);
+            calculateFitness(child2, dist);
+
+            // Add the offspring to the new population
+            newPop.push_back(child1);
+            count++;
+            if (count < popSize) {
+                newPop.push_back(child2);
+                count++;
+            }
+        }
+        pop = newPop;
+
+        // Record the best tour length in the current population
+        double best = pop[0].length;
+        for (int i = 1; i < popSize; i++) {
+            if (pop[i].length < best) 
+            {
+                best = pop[i].length;
+            }
+        }
+        bestHistory.push_back(best);
+    }
+    return bestHistory;
 }

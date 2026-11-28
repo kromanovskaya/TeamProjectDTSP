@@ -90,20 +90,58 @@ int main() {
         // }  
 
 
-        mt19937 gaGen(1);
-        int popSize = 100;
-        vector<Individual> pop = makePopulation(popSize, tsp.n, tsp.dist, gaGen);
+        // mt19937 gaGen(1);
+        // int popSize = 100;
+        // vector<Individual> pop = makePopulation(popSize, tsp.n, tsp.dist, gaGen);
 
-        int validCount = 0;
-        for (int i = 0; i < 1000; i++) {
-            Individual p1 = tournamentSelect(pop, 3, 0.9, gaGen);
-            Individual p2 = tournamentSelect(pop, 3, 0.9, gaGen);
-            Individual c1, c2;
-            pmxCrossover(p1, p2, c1, c2, gaGen);
-            if (isValidTour(c1, tsp.n)) validCount++;
-            if (isValidTour(c2, tsp.n)) validCount++;
+        // int validCount = 0;
+        // for (int i = 0; i < 1000; i++) {
+        //     Individual p1 = tournamentSelect(pop, 3, 0.9, gaGen);
+        //     Individual p2 = tournamentSelect(pop, 3, 0.9, gaGen);
+        //     Individual c1, c2;
+        //     pmxCrossover(p1, p2, c1, c2, gaGen);
+        //     if (isValidTour(c1, tsp.n)) validCount++;
+        //     if (isValidTour(c2, tsp.n)) validCount++;
+        // }
+        // cout << "Valid children: " << validCount << " out of 2000" << endl;
+
+        // mt19937 gaGen(1);
+        // int popSize = 100;
+        // vector<Individual> pop = makePopulation(popSize, tsp.n, tsp.dist, gaGen);
+
+        // int validCount = 0;
+        // int changedCount = 0;
+        // for (int i = 0; i < 1000; i++) {
+        //     Individual ind = pop[i % 100];
+        //     Individual original = ind;
+        //     swapMutation(ind, 0.2, gaGen);
+
+        //     if (isValidTour(ind, tsp.n)) validCount++;
+        //     if (ind.tour != original.tour) changedCount++;
+        // }
+        // cout << "Valid after mutation: " << validCount << " out of 1000" << endl;
+        // cout << "Mutated: " << changedCount << " out of 1000 (expect about 200)" << endl;
+
+        // Run the GA
+        int popSize = 100;
+        int k = 3;
+        double p = 0.9;
+        double pm = 0.1;
+        int totalGens = 1000;
+        int Gd = 100;
+        int gaSeed = 1;
+        int dtspSeed = 42;
+
+        vector<double> bestHistory = runGA(tsp, popSize, k, p, pm, totalGens, Gd, gaSeed, dtspSeed);
+
+        // Print the first and last generation of every 100 generations
+        for (int t = 0; t < totalGens / Gd; t++) {
+            int first = t * Gd;
+            int last = t * Gd + Gd - 1;
+            cout << "Environment " << t
+                << ": best at start = " << bestHistory[first]
+                << ", best at end = " << bestHistory[last] << endl;
         }
-        cout << "Valid children: " << validCount << " out of 2000" << endl;
     }
     return 0;
 }

@@ -47,7 +47,7 @@ bool loadTSP(string filename, TSP& tsp) {
 }
 
 // Calculates the total tour distance
-double tourLength(vector<int> tour, vector<vector<double>> dist) {
+double tourLength(const vector<int>& tour, const vector<vector<double>>& dist) {
     int n = tour.size();
     double total = 0;
     for (int i = 0; i < n - 1; i++) {
