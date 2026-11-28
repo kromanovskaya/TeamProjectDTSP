@@ -48,19 +48,62 @@ int main() {
     //             << ", tour length = " << tourLength(tour, dist) << endl;
     //     }
 
-        mt19937 gaGen(1); // GA seed (different from the DTSP seed 42)
-        int popSize = 5;
+        // mt19937 gaGen(1); // GA seed (different from the DTSP seed 42)
+        // int popSize = 5;
+        // vector<Individual> pop = makePopulation(popSize, tsp.n, tsp.dist, gaGen);
+
+        //     for (int i = 0; i < popSize; i++) {
+        //         cout << "Individual " << i << ": length = " << pop[i].length
+        //             << ", first cities: ";
+        //         for (int j = 0; j < 5; j++) cout << pop[i].tour[j] << " ";
+        //         cout << endl;
+        //     }
+
+
+        // mt19937 gaGen(1);
+        // int popSize = 100;
+        // vector<Individual> pop = makePopulation(popSize, tsp.n, tsp.dist, gaGen);
+
+        // // Find the average length and the best length of the whole population
+        // double sum = 0;
+        // double best = pop[0].length;
+        // for (int i = 0; i < popSize; i++) {
+        //     sum = sum + pop[i].length;
+        //     if (pop[i].length < best) 
+        //     {
+        //         best = pop[i].length;
+        //     }
+        // }
+        // cout << "Population average = " << sum / popSize << ", best = " << best << endl;
+
+        // // Try three values of p and run 1000 tournaments for each
+        // double pValues[3] = {1.0, 0.9, 0.5};
+
+        // for (int a = 0; a < 3; a++) {
+        //     double winnerSum = 0;
+        //     for (int i = 0; i < 1000; i++) {
+        //         Individual winner = tournamentSelect(pop, 3, pValues[a], gaGen);
+        //         winnerSum = winnerSum + winner.length;
+        //     }
+        //     cout << "p = " << pValues[a]
+        //         << ": average length of winners = " << winnerSum / 1000 << endl;
+        // }  
+
+
+        mt19937 gaGen(1);
+        int popSize = 100;
         vector<Individual> pop = makePopulation(popSize, tsp.n, tsp.dist, gaGen);
 
-            for (int i = 0; i < popSize; i++) {
-                cout << "Individual " << i << ": length = " << pop[i].length
-                    << ", first cities: ";
-                for (int j = 0; j < 5; j++) cout << pop[i].tour[j] << " ";
-                cout << endl;
-            }
-
-
-    }  
-
+        int validCount = 0;
+        for (int i = 0; i < 1000; i++) {
+            Individual p1 = tournamentSelect(pop, 3, 0.9, gaGen);
+            Individual p2 = tournamentSelect(pop, 3, 0.9, gaGen);
+            Individual c1, c2;
+            pmxCrossover(p1, p2, c1, c2, gaGen);
+            if (isValidTour(c1, tsp.n)) validCount++;
+            if (isValidTour(c2, tsp.n)) validCount++;
+        }
+        cout << "Valid children: " << validCount << " out of 2000" << endl;
+    }
     return 0;
 }
