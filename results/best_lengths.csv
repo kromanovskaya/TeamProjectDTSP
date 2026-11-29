@@ -1,0 +1,13 @@
+instance,config,best_length
+berlin52,Standard,8802.52
+berlin52,Elitism,8850.14
+berlin52,Adaptive,8867.78
+kroA100,Standard,36884.1
+kroA100,Elitism,38647.8
+kroA100,Adaptive,40053.3
+kroA200,Standard,93616.7
+kroA200,Elitism,94417.5
+kroA200,Adaptive,94417.5
+pcb442,Standard,284962
+pcb442,Elitism,282878
+pcb442,Adaptive,282878

@@ -1,174 +1,95 @@
+#include <iostream>
+#include <fstream>
+#include <ctime>
+#include <cmath>
 #include "tsp.h"
 #include "ga.h"
-#include <iostream>
-#include <string>
 using namespace std;
 
 int main() {
     string files[4] = {"berlin52", "kroA100", "kroA200", "pcb442"};
+    string names[3] = {"Standard", "Elitism", "Adaptive"};
 
-    // change the loop to i < 4 to test all the files, fow now we will test only the first one
-    for (int i = 0; i < 1; i++) {
+    int popSize = 150, k = 3, E = 3, Gs = 15;
+    double p = 0.9, pm = 0.1;
+    int totalGens = 1000, Gd = 100;
+    int numRuns = 30, dtspSeed = 42;
+    double plow = 0.1, phigh = 0.3; // for adaptive mutation
+
+    ofstream bestFile("results/best_lengths.csv");
+    bestFile << "instance,config,best_length" << endl;
+
+    for (int i = 0; i < 4; i++) {
         TSP tsp;
-        bool ok = loadTSP("data/" + files[i] + ".tsp", tsp);
-        if (!ok) {
-            cout << "Error loading TSP file: " << files[i] << endl;
-            return 1;
-        }
+        loadTSP("data/" + files[i] + ".tsp", tsp);
+        cout << "Instance " << files[i] << endl;
 
-        // Test tour: 0, 1, 2, ..., n-1
-        // vector<int> tour;
-        // for (int j = 0; j < tsp.n; j++) {
-        //     tour.push_back(j);
-        // }
+        // sumHistory[c][g] = sum over runs of the best length at generation g
+        vector<vector<double>> sumHistory(3, vector<double>(totalGens, 0.0));
 
-        // cout << files[i] << ": n = " << tsp.n
-        //      << ", d(0,1) = " << tsp.dist[0][1]
-        //      << ", test tour length = " << tourLength(tour, tsp.dist) << endl;
+        for (int c = 0; c < 3; c++) {
+            vector<double> finals;      // final best length of each run
+            double totalTime = 0;
+            vector<int> bestTour;       // best tour over all 30 runs
+            double bestLen = 1e18;
 
+            for (int r = 0; r < numRuns; r++) {
+                int seed = 101 + r;
+                vector<int> tour;
+                vector<double> h;
 
-    //     vector<int> tour;
-    //     // Create a tour with all cities in order: 0, 1, 2, ..., n-1
-    //     for (int i = 0; i < tsp.n; i++) 
-    //     {
-    //         tour.push_back(i);
-    //     }
+                clock_t start = clock();
+                if (c == 0)
+                    h = runGA(tsp, popSize, k, p, pm, totalGens, Gd, seed, dtspSeed, tour);
+                else if (c == 1)
+                    h = runGAElitism(tsp, popSize, k, p, pm, totalGens, Gd, seed, dtspSeed, E, tour);
+                else
+                    h = runGAAdaptive(tsp, popSize, k, p, plow, phigh, Gs, totalGens, Gd, seed, dtspSeed, E, tour);
+                totalTime = totalTime + double(clock() - start) / CLOCKS_PER_SEC;
 
-    //     mt19937 gen(42);
-    //     vector<vector<double>> dist = tsp.dist;   // environment 0
+                finals.push_back(h[totalGens - 1]);
+                if (h[totalGens - 1] < bestLen) {
+                    bestLen = h[totalGens - 1];
+                    bestTour = tour;
+                }
+                for (int g = 0; g < totalGens; g++) {
+                    sumHistory[c][g] = sumHistory[c][g] + h[g];
+                }
+            }
 
-    //     for (int t = 0; t < 10; t++) {
-    //         if (t > 0) 
-    //         {
-    //             dist = makeNextEnvironment(tsp, gen);
-    //         }
-    //         cout << "Environment " << t
-    //             << ": d(0,1) = " << dist[0][1]
-    //             << ", d(1,0) = " << dist[1][0]
-    //             << ", tour length = " << tourLength(tour, dist) << endl;
-    //     }
+            // statistics
+            double sum = 0, best = finals[0];
+            for (int r = 0; r < numRuns; r++) {
+                sum = sum + finals[r];
+                if (finals[r] < best) best = finals[r];
+            }
+            double mean = sum / numRuns;
+            double var = 0;
+            for (int r = 0; r < numRuns; r++) {
+                var = var + (finals[r] - mean) * (finals[r] - mean);
+            }
+            double sd = sqrt(var / (numRuns - 1));
+            cout << "  " << names[c] << ": best = " << best << ", mean = " << mean
+                 << ", std = " << sd << ", time/run = " << totalTime / numRuns << " s" << endl;
 
-        // mt19937 gaGen(1); // GA seed (different from the DTSP seed 42)
-        // int popSize = 5;
-        // vector<Individual> pop = makePopulation(popSize, tsp.n, tsp.dist, gaGen);
-
-        //     for (int i = 0; i < popSize; i++) {
-        //         cout << "Individual " << i << ": length = " << pop[i].length
-        //             << ", first cities: ";
-        //         for (int j = 0; j < 5; j++) cout << pop[i].tour[j] << " ";
-        //         cout << endl;
-        //     }
-
-
-        // mt19937 gaGen(1);
-        // int popSize = 100;
-        // vector<Individual> pop = makePopulation(popSize, tsp.n, tsp.dist, gaGen);
-
-        // // Find the average length and the best length of the whole population
-        // double sum = 0;
-        // double best = pop[0].length;
-        // for (int i = 0; i < popSize; i++) {
-        //     sum = sum + pop[i].length;
-        //     if (pop[i].length < best) 
-        //     {
-        //         best = pop[i].length;
-        //     }
-        // }
-        // cout << "Population average = " << sum / popSize << ", best = " << best << endl;
-
-        // // Try three values of p and run 1000 tournaments for each
-        // double pValues[3] = {1.0, 0.9, 0.5};
-
-        // for (int a = 0; a < 3; a++) {
-        //     double winnerSum = 0;
-        //     for (int i = 0; i < 1000; i++) {
-        //         Individual winner = tournamentSelect(pop, 3, pValues[a], gaGen);
-        //         winnerSum = winnerSum + winner.length;
-        //     }
-        //     cout << "p = " << pValues[a]
-        //         << ": average length of winners = " << winnerSum / 1000 << endl;
-        // }  
-
-
-        // mt19937 gaGen(1);
-        // int popSize = 100;
-        // vector<Individual> pop = makePopulation(popSize, tsp.n, tsp.dist, gaGen);
-
-        // int validCount = 0;
-        // for (int i = 0; i < 1000; i++) {
-        //     Individual p1 = tournamentSelect(pop, 3, 0.9, gaGen);
-        //     Individual p2 = tournamentSelect(pop, 3, 0.9, gaGen);
-        //     Individual c1, c2;
-        //     pmxCrossover(p1, p2, c1, c2, gaGen);
-        //     if (isValidTour(c1, tsp.n)) validCount++;
-        //     if (isValidTour(c2, tsp.n)) validCount++;
-        // }
-        // cout << "Valid children: " << validCount << " out of 2000" << endl;
-
-        // mt19937 gaGen(1);
-        // int popSize = 100;
-        // vector<Individual> pop = makePopulation(popSize, tsp.n, tsp.dist, gaGen);
-
-        // int validCount = 0;
-        // int changedCount = 0;
-        // for (int i = 0; i < 1000; i++) {
-        //     Individual ind = pop[i % 100];
-        //     Individual original = ind;
-        //     swapMutation(ind, 0.2, gaGen);
-
-        //     if (isValidTour(ind, tsp.n)) validCount++;
-        //     if (ind.tour != original.tour) changedCount++;
-        // }
-        // cout << "Valid after mutation: " << validCount << " out of 1000" << endl;
-        // cout << "Mutated: " << changedCount << " out of 1000 (expect about 200)" << endl;
-
-        // Run the GA and the GA with Elitism
-        int popSize = 100;
-        int k = 3;
-        double p = 0.9;
-        double pm = 0.1;
-        int totalGens = 1000;
-        int E = 2; 
-        int Gd = 100;
-        int numRuns = 10; // number of runs for each algorithm
-        int numEnv = totalGens / Gd; // number of environments
-        int gaSeed = 1;
-        int dtspSeed = 42;
-
-        // Vectors to store the sum of best tour lengths for each environment across multiple runs
-        vector<double> sumBestHistoryGA(numEnv, 0.0);
-        vector<double> sumBestHistoryElitism(numEnv, 0.0);
-
-
-        for (int seed = 1; seed <= numRuns; seed++) {
-            vector<double> bestHistoryGA = runGA(tsp, popSize, k, p, pm, totalGens, Gd, seed, dtspSeed);
-            vector<double> bestHistoryElitism = runGAElitism(tsp, popSize, k, p, pm, totalGens, Gd, seed, dtspSeed, E);
-
-            // Accumulate the best tour lengths for each environment
-            for (int t = 0; t < numEnv; t++) {
-                int last = t * Gd + Gd - 1; // index of the last generation in the current environment
-                sumBestHistoryGA[t] += bestHistoryGA[last]; // best at the end of each environment
-                sumBestHistoryElitism[t] += bestHistoryElitism[last]; // best at the end of each environment
+            // save the best tour of the 30 runs (x,y in visiting order)
+            bestFile << files[i] << "," << names[c] << "," << bestLen << endl;
+            ofstream tourFile("results/tour_" + files[i] + "_" + names[c] + ".csv");
+            tourFile << "x,y" << endl;
+            for (int j = 0; j < tsp.n; j++) {
+                tourFile << tsp.x[bestTour[j]] << "," << tsp.y[bestTour[j]] << endl;
             }
         }
-        // vector<double> bestHistoryGA = runGA(tsp, popSize, k, p, pm, totalGens, Gd, gaSeed, dtspSeed);
-        // vector<double> bestHistoryElitism = runGAElitism(tsp, popSize, k, p, pm, totalGens, Gd, gaSeed, dtspSeed, E);
 
-        // // Print the first and last generation of every 100 generations
-        // for (int t = 0; t < totalGens / Gd; t++) {
-        //     int first = t * Gd;
-        //     int last = t * Gd + Gd - 1;
-        //     cout << "Environment " << t << ":" << endl
-        //             << " GA" << ": best at start = " << bestHistoryGA[first] << ", best at end = " << bestHistoryGA[last] << endl 
-        //             << " GA with Elitism" << ": best at start = " << bestHistoryElitism[first] << ", best at end = " << bestHistoryElitism[last] << endl;
-        // }
-
-
-        // Print the average best tour lengths for each environment across multiple runs
-        for (int t = 0; t < numEnv; t++) {
-            cout << "Environment " << t << endl
-                    << " GA: average best at end = " << sumBestHistoryGA[t] / numRuns << endl 
-                    << " GA with Elitism: average best at end = " << sumBestHistoryElitism[t] / numRuns << endl;
+        // save the average convergence data for the plots
+        ofstream conv("results/convergence_" + files[i] + ".csv");
+        conv << "generation,Standard,Elitism,Adaptive" << endl;
+        for (int g = 0; g < totalGens; g++) {
+            conv << g;
+            for (int c = 0; c < 3; c++) {
+                conv << "," << sumHistory[c][g] / numRuns;
+            }
+            conv << endl;
         }
     }
     return 0;

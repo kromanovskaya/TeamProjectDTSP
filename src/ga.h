@@ -37,15 +37,15 @@ void swapMutation(Individual& ind, double pm, mt19937& gen);
 // Standard GA
 // Returns the best tour length of the population after every generation
 vector<double> runGA(const TSP& tsp, int popSize, int k, double p, double pm,
-                     int totalGens, int Gd, int gaSeed, int dtspSeed);
+                     int totalGens, int Gd, int gaSeed, int dtspSeed, vector<int>& bestTour);
 
 // GA with elitism
 vector<double> runGAElitism(const TSP& tsp, int popSize, int k, double p, double pm,
-                     int totalGens, int Gd, int gaSeed, int dtspSeed, int E);
+                     int totalGens, int Gd, int gaSeed, int dtspSeed, int E, vector<int>& bestTour);
 
 // GA with elitism and adaptive mutation
 vector<double> runGAAdaptive(const TSP& tsp, int popSize, int k, double p,
-                        double plow, double phigh, int Gs, int totalGens, int Gd, int gaSeed, int dtspSeed, int E);
+                        double plow, double phigh, int Gs, int totalGens, int Gd, int gaSeed, int dtspSeed, int E, vector<int>& bestTour);
 
 
 #endif

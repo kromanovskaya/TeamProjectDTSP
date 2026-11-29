@@ -1,5 +1,6 @@
 #include "ga.h"
 #include "tsp.h"
+#include <iostream>
 using namespace std;
 
 
@@ -184,7 +185,7 @@ void swapMutation(Individual& ind, double pm, mt19937& gen) {
 // Gd = number of generations between environment changes, gaSeed = GA random seed
 // dtspSeed = DTSP random seed, used to make new environments
 vector<double> runGA(const TSP& tsp, int popSize, int k, double p, double pm,
-                     int totalGens, int Gd, int gaSeed, int dtspSeed) {
+                     int totalGens, int Gd, int gaSeed, int dtspSeed, vector<int>& bestTour) {
     mt19937 gaGen(gaSeed); // GA random generator
     mt19937 dtspGen(dtspSeed); // DTSP generator 42, used to make new environments
 
@@ -249,13 +250,23 @@ vector<double> runGA(const TSP& tsp, int popSize, int k, double p, double pm,
         }
         bestHistory.push_back(best);
     }
+
+    // Find the best tour in the final population
+    int bestIdx = 0;
+    for (int i = 1; i < popSize; i++) {
+        if (pop[i].length < pop[bestIdx].length) {
+            bestIdx = i;
+        }
+    }
+    bestTour = pop[bestIdx].tour;
+
     return bestHistory;
 }
 
 
 // GA with elitism
 vector<double> runGAElitism(const TSP& tsp, int popSize, int k, double p, double pm,
-                     int totalGens, int Gd, int gaSeed, int dtspSeed, int E) {
+                     int totalGens, int Gd, int gaSeed, int dtspSeed, int E, vector<int>& bestTour) {
     mt19937 gaGen(gaSeed); // GA random generator
     mt19937 dtspGen(dtspSeed); // DTSP generator 42, used to make new environments
 
@@ -286,7 +297,7 @@ vector<double> runGAElitism(const TSP& tsp, int popSize, int k, double p, double
 
         // Elitism
         // Sort and copy the top E (sort list of positions for speed)
-        vector<int> order(popSize);
+        vector<int> order;
         for (int i = 0; i < popSize; i++) {
             order.push_back(i);
         }
@@ -343,5 +354,160 @@ vector<double> runGAElitism(const TSP& tsp, int popSize, int k, double p, double
         }
         bestHistory.push_back(best);
     }
+    // Find the best tour in the final population
+    int bestIdx = 0;
+    for (int i = 1; i < popSize; i++) {
+        if (pop[i].length < pop[bestIdx].length) {
+            bestIdx = i;
+        }
+    }
+    bestTour = pop[bestIdx].tour;
+
+    return bestHistory;
+}
+
+// GA with elitism and adaptive mutation
+vector<double> runGAAdaptive(const TSP& tsp, int popSize, int k, double p,
+                             double plow, double phigh, int Gs, int totalGens, int Gd, int gaSeed, int dtspSeed, int E, vector<int>& bestTour) {
+    mt19937 gaGen(gaSeed); // GA random generator
+    mt19937 dtspGen(dtspSeed); // DTSP generator 42, used to make new environments
+
+    // Initialize the first environment (t = 0)
+    vector<vector<double>> dist = tsp.dist;
+
+    // Initialize population
+    vector<Individual> pop = makePopulation(popSize, tsp.n, dist, gaGen);
+
+    // Best history will store the best tour length after each generation
+    vector<double> bestHistory;
+
+
+    // Adaptive mutation parameters
+    double pm = plow; // initial mutation probability
+    int noImprove = 0; // counter for generations without improvement
+    int highGens = 0; // how many generations used high mutation probability (used for analysis)
+    double bestPrev = pop[0].length; // best length in the previous generation
+    for (int i = 1; i < popSize; i++) { 
+        // find the best length in the initial population
+        if (pop[i].length < bestPrev) 
+        {
+            bestPrev = pop[i].length;
+        }
+    }
+
+
+    for (int g = 0; g < totalGens; g++) {
+
+        // Environment change every Gd generations
+        if (g > 0 && g % Gd == 0) {
+            dist = makeNextEnvironment(tsp, dtspGen);
+
+            for (int i = 0; i < popSize; i++) {
+                // Recalculate length and fitness in the new environment
+                calculateFitness(pop[i], dist); 
+            }
+
+            // Reset adaptive mutation parameters after environment change
+            pm = plow;
+            noImprove = 0;
+            bestPrev = pop[0].length;
+            for (int i = 1; i < popSize; i++) {
+                if (pop[i].length < bestPrev) 
+                {
+                    bestPrev = pop[i].length; 
+                }
+            }
+        }
+
+        // Count how many generations used high mutation probability
+        if (pm == phigh) {
+            highGens++;
+        }
+
+        // Create a new population using tournament selection, crossover, and mutation
+        vector<Individual> newPop;
+        int count = 0; // count of children in the new population
+
+        // Elitism
+        // Sort and copy the top E (sort list of positions for speed)
+        vector<int> order;
+        for (int i = 0; i < popSize; i++) {
+            order.push_back(i);
+        }
+        for (int i = 0; i < popSize - 1; i++) {
+            for (int j = i + 1; j < popSize; j++) {
+                if (pop[order[j]].fitness > pop[order[i]].fitness) {
+                    int temp = order[i];
+                    order[i] = order[j];
+                    order[j] = temp;
+                }
+            }
+        }
+        for (int i = 0; i < E; i++) {
+            newPop.push_back(pop[order[i]]);
+            count++;
+        }
+
+
+
+        while (count < popSize) {
+            // Select two parents using tournament selection
+            Individual parent1 = tournamentSelect(pop, k, p, gaGen);
+            Individual parent2 = tournamentSelect(pop, k, p, gaGen);
+
+            // Create two offspring using PMX crossover
+            Individual child1, child2;
+            pmxCrossover(parent1, parent2, child1, child2, gaGen);
+
+            // Apply swap mutation to the offspring
+            swapMutation(child1, pm, gaGen); // pm is adapptive now
+            swapMutation(child2, pm, gaGen);
+
+            // Calculate length and fitness of the offspring in the current environment
+            calculateFitness(child1, dist);
+            calculateFitness(child2, dist);
+
+            // Add the offspring to the new population
+            newPop.push_back(child1);
+            count++;
+            if (count < popSize) {
+                newPop.push_back(child2);
+                count++;
+            }
+        }
+        pop = newPop;
+
+        // Record the best tour length in the current population
+        double best = pop[0].length;
+        for (int i = 1; i < popSize; i++) {
+            if (pop[i].length < best) 
+            {
+                best = pop[i].length;
+            }
+        }
+        bestHistory.push_back(best);
+
+        // Update adaptive mutation parameters
+        if (best < bestPrev) {
+            noImprove = 0; // reset counter if there is improvement
+            bestPrev = best; // update the best length
+        } else {
+            noImprove++; // increment counter if no improvement
+        }
+        if (noImprove >= Gs) {
+            pm = phigh; 
+        } else {
+            pm = plow; 
+        }
+    }
+    // Find the best tour in the final population
+    int bestIdx = 0;
+    for (int i = 1; i < popSize; i++) {
+        if (pop[i].length < pop[bestIdx].length) {
+            bestIdx = i;
+        }
+    }
+    bestTour = pop[bestIdx].tour;
+
     return bestHistory;
 }
