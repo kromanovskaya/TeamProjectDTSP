@@ -1,0 +1,16 @@
+Instance berlin52
+  Standard: best = 8802.52, mean = 9837.95, std = 582.634, time/run = 0.0554022 s
+  Elitism: best = 8850.14, mean = 9693.44, std = 466.967, time/run = 0.0643918 s
+  Adaptive: best = 8867.78, mean = 9619.8, std = 460.319, time/run = 0.0659754 s
+Instance kroA100
+  Standard: best = 36884.1, mean = 44922.7, std = 4174.76, time/run = 0.0699953 s
+  Elitism: best = 38647.8, mean = 46182.3, std = 3608.58, time/run = 0.0805829 s
+  Adaptive: best = 40053.3, mean = 45773.4, std = 3757.89, time/run = 0.0807401 s
+Instance kroA200
+  Standard: best = 93616.7, mean = 102376, std = 4926.32, time/run = 0.0998787 s
+  Elitism: best = 94417.5, mean = 103465, std = 4955.89, time/run = 0.110655 s
+  Adaptive: best = 94417.5, mean = 103624, std = 4750.93, time/run = 0.111228 s
+Instance pcb442
+  Standard: best = 284962, mean = 302509, std = 7937.25, time/run = 0.160892 s
+  Elitism: best = 282878, mean = 302241, std = 8197.07, time/run = 0.173247 s
+  Adaptive: best = 282878, mean = 302241, std = 8197.07, time/run = 0.173206 s
