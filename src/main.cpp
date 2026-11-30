@@ -28,9 +28,9 @@ int main() {
         vector<vector<double>> sumHistory(3, vector<double>(totalGens, 0.0));
 
         for (int c = 0; c < 3; c++) {
-            vector<double> finals;      // final best length of each run
+            vector<double> finals; // final best length of each run
             double totalTime = 0;
-            vector<int> bestTour;       // best tour over all 30 runs
+            vector<int> bestTour; // best tour over all 30 runs
             double bestLen = 1e18;
 
             for (int r = 0; r < numRuns; r++) {

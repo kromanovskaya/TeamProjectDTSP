@@ -23,9 +23,6 @@ bool loadTSP(string filename, TSP& tsp);
 // Calculates the total tour distance
 double tourLength(const vector<int>& tour, const vector<vector<double>>& dist);
 
-// Generates multiple environments for the TSP problem
-// vector<vector<vector<double>>> makeEnvironments(TSP tsp, int numEnv, int seed);
-
 // Makes one new distance table from the original one
 // gen is the DTSP random generator (seed 42). It is passed by reference (&)
 // so that it keeps its state between calls.

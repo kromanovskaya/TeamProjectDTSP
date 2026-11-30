@@ -57,34 +57,7 @@ double tourLength(const vector<int>& tour, const vector<vector<double>>& dist) {
     return total;
 }
 
-
-// vector<vector<vector<double>>> makeEnvironments(TSP tsp, int numEnv, int seed) {
-//     int n = tsp.n;
-//     mt19937 gen(seed);
-//     uniform_real_distribution<double> randomNum(0.0, 1.0);
-
-//     vector<vector<vector<double>>> env;
-
-//     // Environment 0 is the original distance table
-//     env.push_back(tsp.dist);
-
-//     // Any other environment
-//     for (int t = 1; t < numEnv; t++) {
-//         vector<vector<double>> table(n, vector<double>(n, 0.0));
-
-//         for (int i = 0; i < n; i++) {
-//             for (int j = i + 1; j < n; j++) {
-//                 double factor = 0.8 + 0.4 * randomNum(gen); // random factor between 0.8 and 1.2
-//                 table[i][j] = factor * tsp.dist[i][j];
-//                 table[j][i] = table[i][j];
-//             }
-//         }
-//         env.push_back(table);
-//     }
-//     return env;
-// }
-
-
+// Makes one new distance table from the original one
 vector<vector<double>> makeNextEnvironment(TSP tsp, mt19937& gen) {
     int n = tsp.n;
     uniform_real_distribution<double> randomNumber(0.0, 1.0); // random number between 0 and 1

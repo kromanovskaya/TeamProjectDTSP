@@ -8,7 +8,7 @@ using namespace std;
 Individual makeRandomIndividual(int n, mt19937& gen) {
     Individual ind;
     for (int i = 0; i < n; i++) {
-        ind.tour.push_back(i); // 0, 1, 2, ..., n-1
+        ind.tour.push_back(i);
     }
     // swap each position with a random position
     for (int i = 0; i < n; i++) {
